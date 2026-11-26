@@ -1,0 +1,28 @@
+[project]
+name = "tg-bot"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "dimasyaovrut", email = "dimasyaovr@yandex.ru" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "aiogram>=3.34.0",
+    "imageio-ffmpeg>=0.8.1",
+    "pydantic-settings>=2.16.3",
+    "yt-dlp>=2026.11.23",
+]
+
+[project.scripts]
+tg-bot = "tg_bot:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
