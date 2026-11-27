@@ -1,7 +1,7 @@
 from aiogram import Router
 
-from . import start, youtube
+from . import admin, start, youtube
 
 
 def get_routers() -> list[Router]:
-    return [start.router, youtube.router]
+    return [admin.router, start.router, youtube.router]

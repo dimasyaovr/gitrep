@@ -10,7 +10,8 @@ wheels/
 # Virtual environments
 .venv/
 .env
-__pycache__/
 
+# Local data
 data/
+downloads/
 *.db

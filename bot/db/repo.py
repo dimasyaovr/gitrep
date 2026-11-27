@@ -1,4 +1,4 @@
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from bot.db.models import Base, Download, User, utcnow
+from bot.db.models import AllowedUser, Base, Download, User, utcnow
 
 
 def make_engine(url: str) -> AsyncEngine:
@@ -69,3 +69,30 @@ async def user_stats(session: AsyncSession, user_id: int) -> tuple[int, int]:
         .where(Download.user_id == user_id, Download.status == "ok")
     )
     return total or 0, ok or 0
+
+
+async def is_allowed(session: AsyncSession, user_id: int) -> bool:
+    return await session.get(AllowedUser, user_id) is not None
+
+
+async def allow_user(session: AsyncSession, user_id: int, added_by: int | None) -> None:
+    stmt = insert(AllowedUser).values(
+        user_id=user_id, added_by=added_by, created_at=utcnow()
+    )
+    await session.execute(stmt.on_conflict_do_nothing())
+    await session.commit()
+
+
+async def deny_user(session: AsyncSession, user_id: int) -> bool:
+    result = await session.execute(
+        delete(AllowedUser).where(AllowedUser.user_id == user_id)
+    )
+    await session.commit()
+    return result.rowcount > 0
+
+
+async def list_allowed(session: AsyncSession) -> list[int]:
+    rows = await session.scalars(
+        select(AllowedUser.user_id).order_by(AllowedUser.created_at)
+    )
+    return list(rows)
