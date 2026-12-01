@@ -3,3 +3,7 @@ pydantic-settings
 yt-dlp[default]
 imageio-ffmpeg
 faster-whisper
+av<19
+sqlalchemy[asyncio]
+aiosqlite
+sherpa-onnx
