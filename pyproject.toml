@@ -10,6 +10,7 @@ requires-python = ">=3.12"
 dependencies = [
     "aiogram>=3.34.0",
     "aiosqlite>=0.22.1",
+    "faster-whisper>=1.2.1",
     "imageio-ffmpeg>=0.8.1",
     "pydantic-settings>=2.16.3",
     "sqlalchemy[asyncio]>=2.1.9",
