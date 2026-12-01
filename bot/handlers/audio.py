@@ -1,3 +1,5 @@
+import logging
+import subprocess
 import tempfile
 from pathlib import Path
 
@@ -8,6 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from bot.db import repo
 from bot.db.models import Transcription
 from bot.services.transcriber import transcribe
+
+log = logging.getLogger(__name__)
 
 router = Router(name="audio")
 TG_DOWNLOAD_LIMIT = 20 * 1024 * 1024
@@ -53,7 +57,10 @@ async def on_audio(message: Message, bot: Bot, session: AsyncSession) -> None:
             await message.answer_document(
                 BufferedInputFile(text.encode(), filename="transcript.txt")
             )
-    except Exception:
+    except Exception as exc:
+        log.exception("Ошибка распознавания (user=%s)", user.id)
+        if isinstance(exc, subprocess.CalledProcessError) and exc.stderr:
+            log.error("ffmpeg stderr: %s", exc.stderr[-1000:].decode(errors="replace"))
         await status.edit_text("Не удалось обработать файл.")
     finally:
         session.add(Transcription(user_id=user.id, seconds=int(seconds), status=result))
