@@ -1,6 +1,7 @@
 import logging
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 from aiogram import Bot, F, Router
@@ -22,6 +23,14 @@ def _is_audio_doc(m: Message) -> bool:
     return bool(d and d.mime_type and d.mime_type.startswith(("audio/", "video/")))
 
 
+def _fmt_clock(seconds: float) -> str:
+    minutes, sec = divmod(int(seconds), 60)
+    hours, minutes = divmod(minutes, 60)
+    if hours:
+        return f"{hours}:{minutes:02d}:{sec:02d}"
+    return f"{minutes}:{sec:02d}"
+
+
 @router.message(F.voice | F.audio | F.video_note | F.video | F.func(_is_audio_doc))
 async def on_audio(message: Message, bot: Bot, session: AsyncSession) -> None:
     user = message.from_user
@@ -39,24 +48,29 @@ async def on_audio(message: Message, bot: Bot, session: AsyncSession) -> None:
         return
 
     status = await message.answer("Распознаю…")
+    started = time.monotonic()
     seconds, result = 0.0, "error"
     try:
         with tempfile.TemporaryDirectory() as tmp:
             src = Path(tmp) / "in.bin"
             await bot.download(media, destination=src)
             text, seconds = await transcribe(src)
+        elapsed = time.monotonic() - started
+
         if not text:
             result = "empty"
-            await status.edit_text("Речь не найдена.")
+            await status.edit_text(f"Речь не найдена. Обработка: {elapsed:.1f} с.")
             return
+
         result = "ok"
-        if len(text) <= 4000:
-            await status.edit_text(text, parse_mode=None)
-        else:
-            await status.delete()
-            await message.answer_document(
-                BufferedInputFile(text.encode(), filename="transcript.txt")
-            )
+        caption = (
+            f"Готово за {elapsed:.1f} с · длительность записи {_fmt_clock(seconds)}"
+        )
+        await message.answer_document(
+            BufferedInputFile(text.encode("utf-8"), filename="transcript.txt"),
+            caption=caption,
+        )
+        await status.delete()
     except Exception as exc:
         log.exception("Ошибка распознавания (user=%s)", user.id)
         if isinstance(exc, subprocess.CalledProcessError) and exc.stderr:
